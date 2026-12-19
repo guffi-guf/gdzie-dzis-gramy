@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gdzie dziś gramy? · Jastrzębie-Zdrój</title>
+<meta name="description" content="Ogłoś, gdzie dziś grasz albo idziesz z dzieckiem na plac zabaw w Jastrzębiu-Zdroju, i znajdź ludzi do piłki, siatkówki, kosza czy wspólnego spaceru.">
+<meta name="theme-color" content="#1238a8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta property="og:title" content="Gdzie dziś gramy? · Jastrzębie-Zdrój">
+<meta property="og:description" content="Szukasz ludzi do piłki, siatkówki albo towarzystwa na placu zabaw? Ogłoś to tutaj.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="bar">
+      <a class="logo" href="/" aria-label="Gdzie dziś gramy – strona główna"><img src="/icon.svg" alt="" width="34" height="34"><span>Jastrzębie-Zdrój</span></a>
+      <div id="account"><button class="pill light" id="loginBtn">Zaloguj się</button></div>
+    </div>
+    <h1>Gdzie dziś<br>gramy?</h1>
+    <p class="lead">Idziesz z dzieckiem na plac, brakuje wam dwóch do piłki albo szukacie ekipy do siatkówki w środę? Ogłoś to — ktoś dołączy.</p>
+    <div class="days" id="days" role="tablist" aria-label="Dzień"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="cats" id="cats" aria-label="Rodzaj"></div>
+  <p class="guest" id="guestNote" hidden></p>
+  <ul class="list" id="list" aria-live="polite"><li class="empty">Ładowanie…</li></ul>
+</main>
+
+<footer class="wrap foot">
+  <a href="/zasady">Zasady i prywatność</a>
+  <span>Aplikacja mieszkańców Jastrzębia-Zdroju</span>
+</footer>
+
+<button class="fab" id="newBtn"><span aria-hidden="true">+</span> Ogłoś granie</button>
+
+<!-- Arkusz: szczegóły spotkania -->
+<div class="scrim" id="detailScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+    <button class="close" data-close aria-label="Zamknij">×</button>
+    <div id="detail"></div>
+  </div>
+</div>
+
+<!-- Arkusz: nowe spotkanie -->
+<div class="scrim" id="newScrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="nTitle">
+    <button class="close" data-close aria-label="Zamknij">×</button>
+    <h2 id="nTitle">Ogłoś granie</h2>
+    <form id="newForm" autocomplete="off" novalidate>
+      <fieldset><legend>Co robimy?</legend><div class="catpick" id="catPick"></div></fieldset>
+      <div class="safety" id="kidNote" hidden><b>Bezpieczeństwo dzieci:</b> nie podawaj imion, wieku, wyglądu ani zdjęć dzieci. Wpisy z placów zabaw widzą tylko zalogowani, a po spotkaniu znikają.</div>
+      <label for="fTitle">Tytuł</label>
+      <input id="fTitle" maxlength="80" required placeholder="np. Brakuje 2 osób do piłki">
+      <label for="fPlace">Gdzie</label>
+      <input id="fPlace" list="places" maxlength="100" required placeholder="np. Orlik, ul. Katowicka">
+      <datalist id="places"></datalist>
+      <div class="two">
+        <div><label for="fDate">Dzień</label><input id="fDate" type="date" required></div>
+        <div><label for="fTime">Godzina</label><input id="fTime" type="time" required step="300"></div>
+      </div>
+      <div class="two">
+        <div><label for="fDur">Jak długo</label><select id="fDur"><option value="30">30 min</option><option value="60">1 godz.</option><option value="90" selected>1,5 godz.</option><option value="120">2 godz.</option><option value="180">3 godz.</option></select></div>
+        <div id="needWrap"><label for="fNeed">Ilu osób szukasz</label><input id="fNeed" type="number" min="0" max="30" inputmode="numeric" placeholder="dowolnie"></div>
+      </div>
+      <label for="fDescr">Szczegóły (opcjonalnie)</label>
+      <textarea id="fDescr" maxlength="500" rows="3" placeholder="np. gramy na sztucznej trawie, weźcie jasne koszulki"></textarea>
+      <p class="err" id="newErr" role="alert"></p>
+      <button class="primary" id="newSubmit">Opublikuj</button>
+    </form>
+  </div>
+</div>
+
+<!-- Arkusz: logowanie -->
+<div class="scrim" id="loginScrim" hidden>
+  <div class="sheet small" role="dialog" aria-modal="true" aria-labelledby="lTitle">
+    <button class="close" data-close aria-label="Zamknij">×</button>
+    <h2 id="lTitle">Zaloguj się</h2>
+    <p>Logujemy przez Google, bez nowego hasła. Innym pokazujemy tylko imię i pierwszą literę nazwiska.</p>
+    <div id="gbtn"></div>
+    <form id="devForm" hidden><label for="devName">Tryb testowy – imię</label><input id="devName" value="Tester"><button class="primary">Wejdź testowo</button></form>
+    <p class="err" id="loginErr" role="alert"></p>
+    <p class="fine">Logując się, akceptujesz <a href="/zasady">zasady i politykę prywatności</a>.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

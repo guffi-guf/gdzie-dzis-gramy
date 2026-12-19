@@ -1,0 +1,19 @@
+{
+  "name": "gdzie-dzis-gramy",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "4.22.3",
+    "google-auth-library": "11.4.1",
+    "helmet": "9.0.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.5"
+  }
+}
