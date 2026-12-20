@@ -36,6 +36,13 @@ CREATE TABLE IF NOT EXISTS joins(event_id TEXT NOT NULL REFERENCES events(id) ON
 CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, text TEXT NOT NULL, created INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS reports(event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, reason TEXT NOT NULL DEFAULT '', created INTEGER NOT NULL, PRIMARY KEY(event_id,user_id));
 `);
+for (const col of ['lat REAL', 'lng REAL']) {
+  try { db.exec('ALTER TABLE events ADD COLUMN ' + col); } catch (e) { /* kolumna już jest */ }
+}
+
+// Obszar, na którym można stawiać pinezki (Jastrzębie-Zdrój z okolicą).
+const AREA = { s: 49.86, n: 50.03, w: 18.44, e: 18.76 };
+const CENTER = { lat: 49.9454, lng: 18.6101 };
 
 const CATS = {
   plac: 'Plac zabaw', pilka: 'Piłka nożna', siatka: 'Siatkówka', kosz: 'Koszykówka',
@@ -114,6 +121,7 @@ app.use(helmet({
       'style-src': ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style', 'https://fonts.googleapis.com'],
       'font-src': ["'self'", 'https://fonts.gstatic.com'],
       'img-src': ["'self'", 'data:', 'https:'],
+      'worker-src': ["'self'"],
     }
   }
 }));
@@ -125,7 +133,7 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-app.get('/api/config', (req, res) => res.json({ googleClientId: GOOGLE_CLIENT_ID, devLogin: DEV_LOGIN, cats: CATS, privateCats: [...PRIVATE_CATS] }));
+app.get('/api/config', (req, res) => res.json({ googleClientId: GOOGLE_CLIENT_ID, devLogin: DEV_LOGIN, cats: CATS, privateCats: [...PRIVATE_CATS], area: AREA, center: CENTER }));
 
 app.post('/api/auth/google', async (req, res) => {
   if (!GOOGLE_CLIENT_ID) return res.status(500).json({ error: 'Logowanie Google nie jest jeszcze skonfigurowane.' });
@@ -167,7 +175,7 @@ app.delete('/api/me', needUser, (req, res) => {
 function eventOut(e, req) {
   const me = req.user && req.user.id;
   return {
-    id: e.id, cat: e.cat, title: e.title, place: e.place, starts: e.starts, ends: e.ends,
+    id: e.id, cat: e.cat, title: e.title, place: e.place, lat: e.lat, lng: e.lng, starts: e.starts, ends: e.ends,
     need: e.need, descr: e.descr, joins: e.joins, comments: e.ncom,
     author: req.user ? e.author : null,
     mine: !!me && e.user_id === me, joined: !!e.joined,
@@ -209,7 +217,10 @@ app.post('/api/events', needUser, (req, res) => {
   const starts = localTs(b.date, b.time);
   const dur = Math.min(Math.max(parseInt(b.duration, 10) || 90, 15), 600);
   const need = Math.min(Math.max(parseInt(b.need, 10) || 0, 0), 30);
+  const lat = +b.lat, lng = +b.lng;
   if (!cat) return res.status(400).json({ error: 'Wybierz rodzaj spotkania.' });
+  if (!isFinite(lat) || !isFinite(lng) || lat < AREA.s || lat > AREA.n || lng < AREA.w || lng > AREA.e)
+    return res.status(400).json({ error: 'Zaznacz miejsce pinezką na mapie (w Jastrzębiu-Zdroju lub okolicy).' });
   if (title.length < 3) return res.status(400).json({ error: 'Wpisz krótki tytuł (min. 3 znaki).' });
   if (place.length < 3) return res.status(400).json({ error: 'Podaj miejsce.' });
   if (!isFinite(starts)) return res.status(400).json({ error: 'Podaj poprawny dzień i godzinę.' });
@@ -218,8 +229,8 @@ app.post('/api/events', needUser, (req, res) => {
   const recent = q('SELECT COUNT(*) AS n FROM events WHERE user_id=? AND created>?').get(req.user.id, now() - 864e5).n;
   if (recent >= 8) return res.status(429).json({ error: 'Za dużo nowych spotkań w ciągu doby. Spróbuj jutro.' });
   const id = newId();
-  q('INSERT INTO events(id,user_id,cat,title,place,starts,ends,need,descr,created) VALUES(?,?,?,?,?,?,?,?,?,?)')
-    .run(id, req.user.id, cat, title, place, starts, starts + dur * 6e4, need, descr, now());
+  q('INSERT INTO events(id,user_id,cat,title,place,lat,lng,starts,ends,need,descr,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(id, req.user.id, cat, title, place, Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6, starts, starts + dur * 6e4, need, descr, now());
   q('INSERT INTO joins(event_id,user_id,created) VALUES(?,?,?)').run(id, req.user.id, now());
   res.json({ id });
 });
@@ -300,6 +311,8 @@ app.get('/api/places', (req, res) => {
   res.json([...new Set([...used, ...PLACES])].slice(0, 30));
 });
 
+app.use('/vendor/leaflet', express.static(path.join(__dirname, 'node_modules', 'leaflet', 'dist'), { maxAge: '30d' }));
+app.get('/sw.js', (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, 'public', 'sw.js')); });
 app.get('/healthz', (req, res) => res.send('ok'));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '1h' }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Nie znaleziono.' }));
