@@ -14,6 +14,14 @@ const TITLES = {
   kosz: 'np. Kosz 3 na 3', tenis: 'np. Szukam partnera do tenisa', bieg: 'np. Spokojne 5 km', rower: 'np. Rower po Żelaznym Szlaku', spacer: 'np. Spacer z wózkami', inne: 'np. Frisbee w parku'
 };
 const plural = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? b : c;
+const IC = {
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-11.5a7 7 0 0 1 14 0C19 14.5 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  nav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6h14v-6"/></svg>',
+  people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.8 3 2.6 3.5 5.2"/></svg>'
+};
+const initials = n => String(n || '?').split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
 const people = n => n + ' ' + plural(n, 'osoba', 'osoby', 'osób');
 const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
@@ -57,17 +65,17 @@ function dayMatch(e) {
 const shown = () => events.filter(e => (cat === 'all' || e.cat === cat) && dayMatch(e));
 
 /* ---------- Teksty ---------- */
+function needLeft(e) { return e.need > 0 ? Math.max(e.need - (e.joins - 1), 0) : null; }
 function needText(e) {
-  if (e.need > 0) {
-    const left = Math.max(e.need - (e.joins - 1), 0);
-    return left > 0 ? `<span class="need miss">Brakuje: ${people(left)}</span>` : `<span class="need">Komplet · ${people(e.joins)}</span>`;
-  }
+  const left = needLeft(e);
+  if (left !== null) return left > 0 ? `<span class="need miss">Brakuje: ${people(left)}</span>` : `<span class="need">Komplet · ${people(e.joins)}</span>`;
   return `<span class="need">${e.cat === 'plac' ? 'Będzie: ' : 'Idzie: '}${people(e.joins)}</span>`;
 }
 function joinBtn(e) {
   if (e.mine) return `<button class="join on" data-open="${esc(e.id)}">Twoje</button>`;
   return `<button class="join${e.joined ? ' on' : ''}" data-join="${esc(e.id)}">${e.joined ? 'Jesteś ✓' : (e.cat === 'plac' ? 'Też będziemy' : 'Dołączam')}</button>`;
 }
+const metaHtml = e => `<div class="meta"><span>${IC.clock}${esc(shortWhen(e))}–${hm(new Date(e.ends))}</span><span>${IC.pin}${esc(e.place)}</span></div>`;
 function dayLabel(d) {
   const t = new Date(); t.setHours(0, 0, 0, 0);
   const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t) / 864e5);
@@ -97,21 +105,20 @@ function renderList() {
   for (const e of list) {
     const s = new Date(e.starts), k = ymd(s);
     if (day === 'all' && k !== lastDay) { lastDay = k; html += `<li class="dayhead">${esc(dayLabel(s))}</li>`; }
-    html += `<li class="card" data-open="${esc(e.id)}" style="--c:${COLORS[e.cat] || '#888'}">
-      <div class="time">${hm(s)}<small>do ${hm(new Date(e.ends))}</small>${isLive(e) ? '<span class="now">trwa</span>' : ''}</div>
-      <div><span class="tag"><i class="dot"></i>${esc(cfg.cats[e.cat] || '')}</span>
-        <h3>${esc(e.title)}</h3><div class="where">${esc(e.place)}${e.author ? ' · ' + esc(e.author) : ''}</div>
-        <div class="row">${needText(e)}${joinBtn(e)}</div></div></li>`;
+    html += `<li class="card" data-open="${esc(e.id)}">
+      <div class="ic"><b>${hm(s)}</b><small>${esc(cfg.cats[e.cat] || '').split(' ')[0]}</small></div>
+      <div><h3>${esc(e.title)}${isLive(e) ? '<span class="now">trwa</span>' : ''}</h3><div class="meta"><span>${IC.pin}${esc(e.place)}</span>${e.author ? `<span>${esc(e.author)}</span>` : ''}</div></div>
+      <div class="side">${needText(e)}${joinBtn(e)}</div></li>`;
   }
   $('#list').innerHTML = html;
 }
 
 /* ---------- Mapa ---------- */
 function pinIcon(e, selected) {
-  const c = COLORS[e.cat] || '#888';
+  const fill = selected ? '#D4F34A' : '#141414', dot = selected ? '#141414' : '#D4F34A';
   return L.divIcon({
-    className: '', iconSize: [40, 52], iconAnchor: [20, 52],
-    html: `<div class="pin${isLive(e) ? ' live' : ''}${selected ? ' sel' : ''}"><b>${esc(isLive(e) ? 'teraz' : shortWhen(e))}</b><svg viewBox="0 0 32 44" width="40" height="52"><path d="M16 1C7.7 1 1 7.6 1 15.8 1 27 16 43 16 43s15-16 15-27.2C31 7.6 24.3 1 16 1z" fill="${c}" stroke="#fff" stroke-width="2.5"/><circle cx="16" cy="15.5" r="5.5" fill="#fff"/></svg></div>`
+    className: '', iconSize: [34, 44], iconAnchor: [17, 44],
+    html: `<div class="pin${isLive(e) ? ' live' : ''}${selected ? ' sel' : ''}"><b>${esc(isLive(e) ? 'teraz' : shortWhen(e))}</b><svg viewBox="0 0 34 44" width="34" height="44"><path d="M17 1C8.2 1 1 8 1 16.7 1 28.5 17 43 17 43s16-14.5 16-26.3C33 8 25.8 1 17 1z" fill="${fill}" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16.5" r="5.5" fill="${dot}"/></svg></div>`
   });
 }
 function initMap() {
@@ -144,11 +151,12 @@ function openPeek(id, quiet) {
   const e = events.find(x => x.id === id); if (!e) return closePeek();
   const prev = selId; selId = id;
   if (prev !== id) { if (prev && markers[prev]) { const pe = events.find(x => x.id === prev); if (pe) markers[prev].setIcon(pinIcon(pe, false)); } if (markers[id]) markers[id].setIcon(pinIcon(e, true)).setZIndexOffset(1000); }
-  const p = $('#peek'); p.style.setProperty('--c', COLORS[e.cat]); p.hidden = false;
-  p.innerHTML = `<button class="x" data-peekclose aria-label="Zamknij">×</button>
-    <span class="tag"><i class="dot"></i>${esc(cfg.cats[e.cat] || '')} · ${esc(dayLabel(new Date(e.starts)).split(' · ')[0])}, ${hm(new Date(e.starts))}–${hm(new Date(e.ends))}</span>
-    <h3>${esc(e.title)}</h3><div class="where">${esc(e.place)}${e.author ? ' · ' + esc(e.author) : ''}</div>
-    <div class="row">${needText(e)}<span><button class="more" data-open="${esc(e.id)}">Szczegóły</button>${joinBtn(e)}</span></div>`;
+  const p = $('#peek'); p.hidden = false;
+  const left = needLeft(e);
+  p.innerHTML = `${left ? `<span class="badge">Brakuje ${left}</span>` : ''}<button class="x" data-peekclose aria-label="Zamknij">×</button>
+    <div class="kind">${esc(cfg.cats[e.cat] || '')}${e.author ? ' · ' + esc(e.author) : ''}</div>
+    <h3>${esc(e.title)}</h3>${metaHtml(e)}
+    <div class="peekacts"><button class="more" data-open="${esc(e.id)}">Szczegóły</button>${joinBtn(e)}</div>`;
   if (!quiet && map && e.lat != null) { const pt = map.latLngToContainerPoint([e.lat, e.lng]); const h = map.getSize().y; if (pt.y > h - 200 || pt.y < 60) map.panTo([e.lat, e.lng], { animate: true }); }
 }
 function closePeek() {
@@ -176,13 +184,15 @@ async function loadEvents() {
 function setTab(t) {
   tab = t;
   $('#view-map').hidden = t !== 'map'; $('#view-list').hidden = t !== 'list';
-  $$('.tabbar a').forEach(a => { if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  $$('.dock a').forEach(a => { if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (t === 'map') { initMap(); setTimeout(() => map && map.invalidateSize(), 0); renderMap(); }
 }
 
 /* ---------- Konto ---------- */
 function renderAccount() {
-  $('#account').innerHTML = me ? `<button class="pill light" id="meBtn" aria-haspopup="true">${esc(me.name)}</button>` : `<button class="pill light" id="loginBtn">Zaloguj</button>`;
+  $('#account').innerHTML = me
+    ? `<button id="meBtn" aria-haspopup="true"><span class="av">${esc(initials(me.name))}</span><span><b>${esc(me.name)}</b><small>Jastrzębie-Zdrój</small></span></button>`
+    : `<button id="loginBtn"><span class="av grey">?</span><span><b>Zaloguj się</b><small>żeby ogłaszać i dołączać</small></span></button>`;
 }
 async function loadMe() { try { me = await api('/api/me'); } catch (e) { me = null; } renderAccount(); }
 let gsiLoaded = false, pendingAction = null;
@@ -314,23 +324,21 @@ async function openDetail(id, quiet) {
   const focused = document.activeElement && document.activeElement.id === 'sayInput';
   const draft = $('#sayInput') ? $('#sayInput').value : '';
   const nav = e.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${e.lat},${e.lng}` : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e.place + ', Jastrzębie-Zdrój');
+  const left = needLeft(e);
   $('#detail').innerHTML = `
-    <span class="tag" style="--c:${COLORS[e.cat]}"><i class="dot"></i>${esc(cfg.cats[e.cat] || '')}</span>
+    <p class="kicker">${esc(cfg.cats[e.cat] || '')} · ${esc(dayLabel(s).split(' · ')[0])}</p>
     <h2 id="dTitle">${esc(e.title)}</h2>
-    <div class="dmeta">
-      <div><b>Kiedy</b><span>${esc(dayLabel(s))}, ${hm(s)}–${hm(en)}</span></div>
-      <div><b>Gdzie</b><span>${esc(e.place)}</span></div>
-      ${e.author ? `<div><b>Ogłasza</b><span>${esc(e.author)}</span></div>` : ''}
-      <div><b>Skład</b><span>${needText(e)}</span></div>
-    </div>
+    ${e.author ? `<div class="tile org"><span class="av grey">${esc(initials(e.author))}</span><span><b>${esc(e.author)}</b><small>Organizator</small></span></div>` : ''}
+    <div class="tile stats"><div><small>GODZINA</small><b>${hm(s)}</b></div><i></i><div><small>KONIEC</small><b>${hm(en)}</b></div><i></i><div><small>${left !== null ? 'BRAKUJE' : 'IDZIE'}</small><b>${left !== null ? left : e.joins}</b></div></div>
+    ${e.people ? `<div class="tile"><div class="org">${IC.people}<b>${people(e.people.length)} już ${plural(e.people.length, 'jest', 'są', 'jest')}</b></div><div class="people">${e.people.map(p => `<span>${esc(p)}</span>`).join('')}</div></div>` : ''}
+    <div class="place">${IC.pin}${esc(e.place)} · ${esc(dayLabel(s))}</div>
     ${e.lat != null ? '<div class="minimap" id="mini"></div>' : ''}
-    ${e.descr ? `<div class="descr">${esc(e.descr)}</div>` : ''}
-    <div class="acts">${e.mine ? '' : `<button class="join${e.joined ? ' on' : ''}" data-join="${esc(e.id)}">${e.joined ? 'Jesteś zapisany(a) · wypisz się' : (e.cat === 'plac' ? 'Też będziemy' : 'Dołączam')}</button>`}
-      <a class="ghost" href="${nav}" target="_blank" rel="noopener">Prowadź</a>
-      <button class="ghost" data-share="${esc(e.id)}">Udostępnij</button></div>
-    ${e.people ? `<h4>Kto będzie</h4><div class="people">${e.people.map(p => `<span>${esc(p)}</span>`).join('')}</div>` : ''}
+    ${e.descr ? `<div class="tile descr">${esc(e.descr)}</div>` : ''}
+    <div class="acts">${e.mine ? '<button class="join on" disabled>Twoje spotkanie</button>' : `<button class="join${e.joined ? ' on' : ''}" data-join="${esc(e.id)}">${e.joined ? 'Jesteś zapisany(a) · wypisz' : (e.cat === 'plac' ? 'Też będziemy' : 'Dołączam')}</button>`}
+      <a class="round" href="${nav}" target="_blank" rel="noopener" aria-label="Prowadź do miejsca">${IC.nav}</a>
+      <button class="round" data-share="${esc(e.id)}" aria-label="Udostępnij">${IC.share}</button></div>
     <h4>Rozmowa</h4>
-    ${me ? `<ul class="chat" id="chat">${(e.commentList || []).map(c => `<li class="${c.mine ? 'mine' : ''}"><small><span>${esc(c.name)} · ${hm(new Date(c.created))}</span>${c.mine || e.canDelete ? `<button data-delc="${c.id}">usuń</button>` : ''}</small><p>${esc(c.text)}</p></li>`).join('') || '<li class="empty" style="padding:8px">Napisz np. „Będę 10 min później”.</li>'}</ul>
+    ${me ? `<ul class="chat" id="chat">${(e.commentList || []).map(c => `<li class="${c.mine ? 'mine' : ''}"><small><span>${esc(c.name)} · ${hm(new Date(c.created))}</span>${c.mine || e.canDelete ? `<button data-delc="${c.id}">usuń</button>` : ''}</small><p>${esc(c.text)}</p></li>`).join('') || '<li class="empty">Napisz np. „Będę 10 min później”.</li>'}</ul>
       <form class="say" id="sayForm"><input id="sayInput" maxlength="300" placeholder="Napisz wiadomość…" aria-label="Wiadomość" enterkeyhint="send"><button>Wyślij</button></form>`
       : `<p class="fine">Zaloguj się, żeby zobaczyć, kto będzie, i napisać do grupy.</p><button class="ghost" data-login>Zaloguj się</button>`}
     <div class="small-links">
@@ -343,6 +351,7 @@ async function openDetail(id, quiet) {
     setTimeout(() => {
       if (!$('#mini')) return;
       mini = L.map('mini', { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false, attributionControl: false }).setView([e.lat, e.lng], 16);
+      mini.getContainer().style.filter = 'none';
       L.tileLayer(TILE, { maxZoom: 19 }).addTo(mini);
       L.marker([e.lat, e.lng], { icon: pinIcon(e, false), interactive: false }).addTo(mini);
     }, 50);
@@ -380,6 +389,7 @@ document.addEventListener('click', async ev => {
   const d = t.closest('[data-day]'); if (d) { day = d.dataset.day; needFit = true; renderDays(); renderAll(); return; }
   const c = t.closest('[data-cat]'); if (c) { cat = c.dataset.cat; needFit = true; renderCats(); renderAll(); return; }
   if (t.closest('#loginBtn') || t.closest('[data-login]')) { if (openId && t.closest('#detail')) { const id = openId; pendingAction = () => openDetail(id); } return openLogin(); }
+  if (t.closest('#meTab')) { ev.stopPropagation(); if (!me) return openLogin(); return $('#menu') ? closeMenu() : accountMenu(); }
   if (t.closest('#meBtn')) { ev.stopPropagation(); return $('#menu') ? closeMenu() : accountMenu(); }
   if (t.closest('#locateBtn')) {
     return map && locate(map, ll => {

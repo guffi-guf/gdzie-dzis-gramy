@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Gdzie dziś gramy? · Jastrzębie-Zdrój</title>
 <meta name="description" content="Mapa wspólnego grania w Jastrzębiu-Zdroju: zaznacz pinezką, gdzie idziesz na plac zabaw, piłkę czy siatkówkę, i znajdź ludzi do gry.">
-<meta name="theme-color" content="#1238a8">
+<meta name="theme-color" content="#141414">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,21 +16,21 @@
 <meta property="og:title" content="Gdzie dziś gramy? · Jastrzębie-Zdrój">
 <meta property="og:description" content="Szukasz ludzi do piłki, siatkówki albo towarzystwa na placu zabaw? Zaznacz to na mapie.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <div class="app">
-  <header class="appbar">
-    <a class="brand" href="/" aria-label="Gdzie dziś gramy – start"><img src="/icon.svg" alt="" width="32" height="32"><span>Gdzie dziś gramy?</span></a>
-    <div id="account"><button class="pill light" id="loginBtn">Zaloguj</button></div>
-  </header>
-
-  <div class="filters">
-    <div class="chips days" id="days" role="tablist" aria-label="Dzień"></div>
+  <header class="top">
+    <div class="toprow">
+      <div id="account" class="who"></div>
+      <a class="brandmark" href="/" aria-label="Gdzie dziś gramy – start"><img src="/icon.svg" alt="" width="36" height="36"></a>
+    </div>
+    <h1>Gdzie dziś gramy?</h1>
+    <div class="seg" id="days" role="tablist" aria-label="Dzień"></div>
     <div class="chips cats" id="cats" aria-label="Rodzaj"></div>
-  </div>
+  </header>
 
   <main class="views">
     <section class="view" id="view-map" aria-label="Mapa spotkań">
@@ -48,10 +48,11 @@
     </section>
   </main>
 
-  <nav class="tabbar" aria-label="Nawigacja">
-    <a href="#mapa" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></a>
-    <button class="addbtn" id="newBtn" aria-label="Ogłoś granie"><span aria-hidden="true">+</span></button>
-    <a href="#lista" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2"/><circle cx="3.5" cy="12" r="1.2"/><circle cx="3.5" cy="18" r="1.2"/></svg><span>Lista</span></a>
+  <nav class="dock" aria-label="Nawigacja">
+    <a href="#mapa" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></a>
+    <a href="#lista" data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Lista</span></a>
+    <button id="newBtn" aria-label="Ogłoś granie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ogłoś</span></button>
+    <button id="meTab" aria-label="Profil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Profil</span></button>
   </nav>
 </div>
 
@@ -77,7 +78,7 @@
       <label id="pickLbl">Gdzie? Przesuń mapę, żeby pinezka stała w miejscu spotkania</label>
       <div class="picker" aria-labelledby="pickLbl">
         <div id="pickMap" class="pickmap"></div>
-        <div class="centerpin" aria-hidden="true"><svg viewBox="0 0 32 44" width="36" height="50"><path d="M16 1C7.7 1 1 7.6 1 15.8 1 27 16 43 16 43s15-16 15-27.2C31 7.6 24.3 1 16 1z" fill="#ff7a1a" stroke="#1a0d00" stroke-width="2"/><circle cx="16" cy="15.5" r="5.5" fill="#fff"/></svg></div>
+        <div class="centerpin" aria-hidden="true"><svg viewBox="0 0 34 44" width="38" height="50"><path d="M17 1C8.2 1 1 8 1 16.7 1 28.5 17 43 17 43s16-14.5 16-26.3C33 8 25.8 1 17 1z" fill="#D4F34A" stroke="#fff" stroke-width="2"/><circle cx="17" cy="16.5" r="5.5" fill="#141414"/></svg></div>
         <button type="button" class="mapbtn small" id="pickLocate">Tu, gdzie jestem</button>
       </div>
       <label for="fPlace">Nazwa miejsca</label>
